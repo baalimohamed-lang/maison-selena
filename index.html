@@ -349,6 +349,9 @@ button:disabled{opacity:.35;cursor:default}
 .vide-prod{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:linear-gradient(160deg,#ece4d8,#e2d6c4);color:#8a7a64;text-align:center;padding:14px}
 .vide-prod b{font-weight:300;font-size:20px;color:#5a4a39;letter-spacing:-.01em;line-height:1.2}
 .vide-prod small{font-size:10px;letter-spacing:.18em;text-transform:uppercase}
+/* signature sur les videos */
+.cadre:not(.vignette):has(video)::after{content:'';position:absolute;left:50%;bottom:4.5%;width:24%;aspect-ratio:881/419;transform:translateX(-50%);background:url(a/signature.svg) center/contain no-repeat;opacity:.85;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6));pointer-events:none;z-index:2}
+#visionneuse .scene:has(video)::after{content:'';position:absolute;left:14px;top:calc(env(safe-area-inset-top, 0px) + 14px);width:92px;aspect-ratio:881/419;background:url(a/signature.svg) center/contain no-repeat;opacity:.85;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6));pointer-events:none;z-index:2}
 .ed-btns{position:absolute;inset:auto 8px 8px 8px;display:flex;gap:6px;z-index:5;flex-wrap:wrap}
 .ed-btns button{background:#1d1712;color:#f3e7cf;border:1px solid #b8955a;border-radius:999px;padding:7px 12px;font:12px/1 system-ui,sans-serif;cursor:pointer}
 .ed-btns button.non{background:#7a1f1f}
@@ -1309,10 +1312,19 @@ function ouvrirEd() {
 }
 function quitterEd() { jetonEd = null; try { sessionStorage.removeItem('selena.ed'); } catch (_) {} $$('.ed-btns,#barreEd').forEach((e) => e.remove()); }
 function choisirFichier(accept) { return new Promise((ok) => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.multiple = accept.startsWith('image'); i.onchange = () => ok([...i.files]); i.click(); }); }
+/* Signature Selena posee sur chaque photo envoyee (en bas au centre, pour rester visible quand l'image est recadree). */
+let logoSig = null;
+async function signer(c, fichier) {
+ logoSig = logoSig || new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => { logoSig = null; ko(new Error("La signature n'a pas pu être chargée. Réessayez.")); }; i.src = fichier; });
+ const s = await logoSig, x = c.getContext('2d'), l = Math.round(Math.min(c.width, c.height) * 0.24), h = Math.round(l * 419 / 881);
+ x.save(); x.globalAlpha = 0.85; x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = Math.round(l * 0.05);
+ x.drawImage(s, Math.round((c.width - l) / 2), Math.round(c.height - h - c.height * 0.045), l, h); x.restore();
+}
 async function imageReduite(f, cote = 1600, qualite = 0.85) {
  const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('Image illisible.')); i.src = URL.createObjectURL(f); });
  const k = Math.min(1, cote / Math.max(img.width, img.height)), c = document.createElement('canvas');
  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+ await signer(c, 'a/signature.svg');
  return {mime: 'image/jpeg', data: c.toDataURL('image/jpeg', qualite).split(',')[1]};
 }
 function etatEd(t) { const b = $('#barreEd span'); if (b) b.textContent = t; }
