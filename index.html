@@ -233,6 +233,22 @@ html[dir=rtl] .titre-fondateur{letter-spacing:0;font-size:15px}.photo-fondateur 
 .vignettes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
 .vignettes .cadre:last-child:nth-child(odd){grid-column:1/-1}
 .vignette.film::after{content:"▶";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6);font-size:18px;pointer-events:none}
+/* points : on glisse pour passer d'une couleur a l'autre */
+.points{display:flex;justify-content:center;align-items:center;gap:6px;pointer-events:none;direction:ltr}
+.points i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.3;transition:opacity .2s,transform .2s}
+.points i.on{opacity:1;transform:scale(1.35)}
+.fiche .points{margin-top:10px;height:8px}
+.fiche .principal{touch-action:pan-y pinch-zoom}
+#visionneuse .points{position:absolute;z-index:2;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));color:#fff}
+#visionneuse.avec-bande .points{bottom:calc(92px + env(safe-area-inset-bottom))}
+#visionneuse.avec-bande.avec-points .scene{bottom:calc(112px + env(safe-area-inset-bottom))}
+.aide-zoom{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:86px;height:86px;border-radius:50%;background:rgba(14,10,8,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;pointer-events:none;animation:aide-fin 5s forwards}
+.aide-zoom svg{width:46px;height:46px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.aide-zoom .d1,.aide-zoom .d2{animation:ecarte 1.4s ease-in-out infinite}
+.aide-zoom .d2{animation-name:ecarte2}
+@keyframes ecarte{0%,100%{transform:translate(3px,-3px)}50%{transform:translate(-2px,2px)}}
+@keyframes ecarte2{0%,100%{transform:translate(-3px,3px)}50%{transform:translate(2px,-2px)}}
+@keyframes aide-fin{0%,85%{opacity:1}100%{opacity:0;visibility:hidden}}
 #visionneuse{position:fixed;inset:0;z-index:9999;background:rgba(14,10,8,.96);overflow:hidden}
 #visionneuse .scene{position:absolute;left:0;right:0;top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom);display:flex;align-items:center;justify-content:center;overflow:hidden}
 #visionneuse.avec-bande .scene{bottom:calc(98px + env(safe-area-inset-bottom))}
@@ -743,7 +759,7 @@ async function photo(id) {
  if (!photos.has(id)) photos.set(id, site('photo', {id}).then((r) => r ? (r.url || 'data:' + r.mime + ';base64,' + r.data) : null).catch(() => null));
  return photos.get(id);
 }
-const visuel = (p, grand) => p.videos && p.videos.length ? `<video src="${esc(p.videos[0])}" data-affiche="${p.photos && p.photos.length ? p.photos[0] : ''}" muted loop playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover"></video>`
+const visuel = (p, grand) => p.videos && p.videos.length ? `<video src="${esc(p.videos[0])}${p.photos && p.photos.length ? '' : '#t=0.1'}" data-affiche="${p.photos && p.photos.length ? p.photos[0] : ''}" muted loop playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover"></video>`
  : p.photos && p.photos.length ? `<img data-photo="${p.photos[0]}" alt="${esc(titreP(p))}">` : `<div class="vide-prod"><small>${esc(p.sous_categorie || t({'pret-a-porter': 'cPAP', accessoires: 'cAcc', parfums: 'cParf', 'haute-couture': 'cHC'}[p.categorie] || 'cTissus'))}</small><b>${esc(titreP(p))}</b>${grand ? `<small>${esc(t('photo'))}</small>` : ''}</div>`;
 /* Les videos demarrent quand on arrive dessus en faisant defiler, et s'arretent hors de l'ecran. */
 const regard = new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting && !$('#visionneuse')) x.target.play().catch(() => {}); else x.target.pause(); }), {threshold: .5});
@@ -774,8 +790,28 @@ function mediasFiche(p, coul) {
  const film2 = (u) => `<div class="cadre vignette film"><video data-voir="video" src="${esc(u)}#t=0.1" muted playsinline preload="metadata"></video></div>`;
  const imgs = (film ? photosP : photosP.slice(1)).slice(0, 12).map((f) => `<div class="cadre vignette"><img data-voir="photo" data-photo="${f}" alt="${esc(titreP(p))}"></div>`);
  const vignettes = film ? [...imgs, ...vids.slice(1).map(film2)] : [...vids.map(film2), ...imgs];
- return `<div class="cadre principal" data-pid="${p.id}" data-fiche="1">${grand}</div>${vignettes.length ? `<div class="vignettes">${vignettes.join('')}</div>` : ''}`;
+ return `<div class="cadre principal" data-pid="${p.id}" data-fiche="1">${grand}</div>${vignettes.length && /data-(voir|photo|affiche)|<video|<img/.test(grand) ? points(vignettes.length + 1, 0) : ''}${vignettes.length ? `<div class="vignettes">${vignettes.join('')}</div>` : ''}`;
 }
+const points = (n, i) => `<div class="points" aria-hidden="true">${Array.from({length: n}, (_, k) => `<i${k === i ? ' class="on"' : ''}></i>`).join('')}</div>`;
+const allumer = (racine, i) => racine.querySelectorAll('.points i').forEach((p, k) => p.classList.toggle('on', k === i));
+/* Glisser d'un doigt, nettement a l'horizontale. */
+function glissement(t0, t1) { const dx = t1.clientX - t0.x, dy = t1.clientY - t0.y; return Math.abs(dx) > 45 && Math.abs(dy) < Math.abs(dx) * 0.6 ? (dx < 0 ? 1 : -1) : 0; }
+/* Sur la fiche : glisser la grande photo passe aux autres couleurs, les points suivent. */
+let glisseFiche = null, dernierGlisse = 0;
+addEventListener('touchstart', (e) => { const c = e.target.closest && e.target.closest('#fiche .principal'); glisseFiche = c && e.touches.length === 1 ? {c, x: e.touches[0].clientX, y: e.touches[0].clientY} : null; }, {passive: true});
+addEventListener('touchend', (e) => {
+ const g = glisseFiche; glisseFiche = null; if (!g) return; const sens = glissement(g, e.changedTouches[0]); if (!sens) return;
+ const c = g.c, vignettes = $$('#fiche .vignette [data-voir]'); if (!vignettes.length) return;
+ if (!c._premier) c._premier = c.querySelector('video,img'); if (!c._premier) return;
+ const L = [c._premier, ...vignettes], n = L.length, i = ((c._i || 0) + sens + n) % n, source = L[i];
+ if (!source.getAttribute('src')) return;
+ let m = source;
+ if (i) { m = source.cloneNode(); ['data-photo', 'data-affiche'].forEach((a) => m.removeAttribute(a)); if (m.tagName === 'VIDEO') { m.src = source.getAttribute('src').replace('#t=0.1', ''); m.muted = true; m.loop = true; m.playsInline = true; } }
+ c.querySelector('video,img').replaceWith(m); c._i = i; dernierGlisse = Date.now();
+ if (m.tagName === 'VIDEO') m.play().catch(() => {});
+ const bouton = c.querySelector('.voir-plus'); if (bouton) bouton.hidden = m.tagName !== 'VIDEO';
+ allumer(c.parentElement, i);
+}, {passive: true});
 function fermerVisionneuse() {
  const d = $('#visionneuse'); if (!d) return; d.remove(); document.documentElement.style.overflow = '';
  const v = $('.page.on .principal video'); if (v) v.play().catch(() => {});
@@ -788,7 +824,7 @@ function loupe(d, m) {
   const mx = Math.max(0, (m.offsetWidth * k - d.clientWidth) / 2), my = Math.max(0, (m.offsetHeight * k - d.clientHeight) / 2);
   x = Math.min(mx, Math.max(-mx, x)); y = Math.min(my, Math.max(-my, y));
   m.style.transform = `translate(${x}px,${y}px) scale(${k})`;
-  if (k > 1) d.dataset.zoom = '1'; else delete d.dataset.zoom;
+  if (k > 1) { d.dataset.zoom = '1'; const a = d.parentElement && d.parentElement.querySelector('.aide-zoom'); if (a) { a.remove(); try { localStorage.setItem('selena.zoom', '1'); } catch (_) {} } } else delete d.dataset.zoom;
  };
  const zoomer = (nk, cx, cy) => { /* garde sous le doigt le point vise */
   const r = d.getBoundingClientRect(), px = cx - r.left - r.width / 2, py = cy - r.top - r.height / 2;
@@ -851,23 +887,35 @@ function agrandir(el) {
  scene.onclick = (e) => { if (e.target === scene && !scene.dataset.zoom) fermerVisionneuse(); };
  d.append(scene, x);
  /* les autres vues et couleurs du meme dessin, en petit, sur fond transparent */
- const vues = el.closest('#fiche') ? $$('#fiche .principal [data-voir], #fiche .principal img, #fiche .vignette [data-voir]').filter((e) => e.getAttribute('src')) : [];
+ const adresse = (e) => (e.getAttribute('src') || '').replace('#t=0.1', '');
+ const grande = $('#fiche .principal'), premier = grande && (grande._premier || grande.querySelector('video,img'));
+ const toutes = el.closest('#fiche') ? [premier, ...$$('#fiche .vignette [data-voir]')].filter((e) => e && adresse(e)) : [];
+ const vues = toutes.filter((e, i) => toutes.findIndex((f) => adresse(f) === adresse(e)) === i);
+ let ici = Math.max(0, vues.findIndex((e) => adresse(e) === adresse(el)));
+ const aller = (i) => { ici = (i + vues.length) % vues.length; const boutons = $$('#visionneuse .bande button'); boutons.forEach((y, k) => y.classList.toggle('on', k === ici)); if (boutons[ici]) boutons[ici].scrollIntoView({block: 'nearest', inline: 'center'}); allumer(d, ici); montrer(vues[ici]); };
  if (vues.length > 1) {
   const bande = document.createElement('div'); bande.className = 'bande';
-  vues.forEach((e) => { const b = document.createElement('button'); b.type = 'button'; if (e === el) b.className = 'on';
+  vues.forEach((e, k) => { const b = document.createElement('button'); b.type = 'button'; if (k === ici) b.className = 'on';
    const m = e.cloneNode(); ['data-voir', 'data-photo', 'data-affiche', 'autoplay'].forEach((n) => m.removeAttribute(n));
-   if (m.tagName === 'VIDEO') { m.src = e.getAttribute('src').replace('#t=0.1', '') + '#t=0.1'; m.muted = true; m.preload = 'metadata'; b.classList.add('film'); }
-   b.appendChild(m); b.onclick = () => { $$('#visionneuse .bande button').forEach((y) => y.classList.toggle('on', y === b)); montrer(e); };
+   if (m.tagName === 'VIDEO') { m.src = adresse(e) + '#t=0.1'; m.muted = true; m.preload = 'metadata'; b.classList.add('film'); }
+   b.appendChild(m); b.onclick = () => aller(k);
    bande.appendChild(b); });
-  d.appendChild(bande); d.classList.add('avec-bande');
+  d.appendChild(bande); d.classList.add('avec-bande', 'avec-points');
+  d.insertAdjacentHTML('beforeend', points(vues.length, ici));
+  let depart = null;
+  scene.addEventListener('touchstart', (e) => { depart = e.touches.length === 1 && !scene.dataset.zoom && !e.target.closest('.film-bar') ? {x: e.touches[0].clientX, y: e.touches[0].clientY} : null; }, {passive: true});
+  scene.addEventListener('touchend', (e) => { if (!depart || scene.dataset.zoom) return; const sens = glissement(depart, e.changedTouches[0]); depart = null; if (sens) aller(ici + sens); }, {passive: true});
  }
+ /* petit repere « deux doigts », jusqu'au premier agrandissement */
+ let dejaZoome = false; try { dejaZoome = !!localStorage.getItem('selena.zoom'); } catch (_) {}
+ if (!dejaZoome && el.tagName !== 'VIDEO') d.insertAdjacentHTML('beforeend', '<div class="aide-zoom" aria-hidden="true"><svg viewBox="0 0 48 48"><g class="d1"><path d="M28 10h10v10M38 10L27 21"/></g><g class="d2"><path d="M20 38H10V28M10 38l11-11"/></g><circle cx="13" cy="13" r="4"/><circle cx="35" cy="35" r="4"/></svg></div>');
  document.body.appendChild(d); document.documentElement.style.overflow = 'hidden';
  $$('.page.on video').forEach((v) => v.pause());
  montrer(el); x.focus();
 }
 document.addEventListener('click', (e) => {
  if (e.target.closest('.ed-btns, #visionneuse')) return;
- const c = e.target.closest('#fiche .principal, #fiche .vignette'); if (!c) return;
+ const c = e.target.closest('#fiche .principal, #fiche .vignette'); if (!c || Date.now() - dernierGlisse < 500) return;
  const el = c.querySelector('[data-voir], img'); if (el) agrandir(el);
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fermerVisionneuse(); });
@@ -1223,7 +1271,7 @@ $('#retour').addEventListener('click', retour);
 var tx = null;
 addEventListener('touchstart', (e) => {
  const t = e.touches[0]; tx = null;
- if (e.touches.length !== 1 || t.clientX < 28 || $('#menu').classList.contains('on') || $('#retour').hidden) return;
+ if (e.touches.length !== 1 || t.clientX < 28 || e.target.closest('#visionneuse, #fiche .principal') || $('#menu').classList.contains('on') || $('#retour').hidden) return;
  for (let n = e.target; n && n !== document.body; n = n.parentElement) {
   if (n.matches && n.matches('input,textarea,select,#menu')) return;
   const cs = getComputedStyle(n); if (/(auto|scroll)/.test(cs.overflowX) && n.scrollWidth > n.clientWidth) return;
