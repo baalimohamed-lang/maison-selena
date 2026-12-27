@@ -750,13 +750,16 @@ const carte = (p) => { if (surMesure(p)) return `<a class="produit" href="#/prod
 const attente = () => `<p class="rien">${esc(erreurCat ? t('horsLigne') : t('chargement'))}</p>`;
 
 /* La fiche : la premiere video en principal, le reste en vignettes. Un toucher agrandit. */
-function mediasFiche(p) {
- const vids = p.videos || [], photosP = p.photos || [];
- const grand = vids.length
+/* coul : photos de la couleur touchee. Elles passent en grand, la video et les autres vues restent en vignettes. */
+function mediasFiche(p, coul) {
+ const vids = p.videos || [], tout = p.photos || [], c = (coul || []).filter((f) => tout.includes(f));
+ const photosP = [...c, ...tout.filter((f) => !c.includes(f))], film = vids.length && !c.length;
+ const grand = film
   ? `<video data-voir="video" src="${esc(vids[0])}" data-affiche="${photosP.length ? photosP[0] : ''}" muted loop playsinline preload="metadata" aria-label="${esc(titreP(p))}"></video><span class="voir-plus" aria-hidden="true">⤢</span>`
-  : visuel(p, true);
- const vignettes = (vids.length ? photosP : photosP.slice(1)).slice(0, 8).map((f) => `<div class="cadre vignette"><img data-voir="photo" data-photo="${f}" alt="${esc(titreP(p))}"></div>`)
-  .concat(vids.slice(1).map((u) => `<div class="cadre vignette film"><video data-voir="video" src="${esc(u)}#t=0.1" muted playsinline preload="metadata"></video></div>`));
+  : c.length ? `<img data-voir="photo" data-photo="${c[0]}" alt="${esc(titreP(p))}">` : visuel(p, true);
+ const film2 = (u) => `<div class="cadre vignette film"><video data-voir="video" src="${esc(u)}#t=0.1" muted playsinline preload="metadata"></video></div>`;
+ const imgs = (film ? photosP : photosP.slice(1)).slice(0, 12).map((f) => `<div class="cadre vignette"><img data-voir="photo" data-photo="${f}" alt="${esc(titreP(p))}"></div>`);
+ const vignettes = film ? [...imgs, ...vids.slice(1).map(film2)] : [...vids.map(film2), ...imgs];
  return `<div class="cadre principal" data-pid="${p.id}" data-fiche="1">${grand}</div>${vignettes.length ? `<div class="vignettes">${vignettes.join('')}</div>` : ''}`;
 }
 function fermerVisionneuse() {
@@ -854,12 +857,12 @@ async function pageProduit(id) {
  let p = prod(+id);
  if (!p) { $('#fiche').innerHTML = attente(); if (!charge) return; }
  try { p = await site('produit', {id: +id}); } catch (e) { if (!p) { $('#fiche').innerHTML = `<p class="rien">${esc(t('introuvable'))} <a class="lien" href="#/tissus">${esc(t('cTissus'))}</a></p>`; return; } }
- let v = Math.max(0, p.variantes.findIndex((x) => x.niveau !== 'rupture')), q = minQ(p);
+ let v = Math.max(0, p.variantes.findIndex((x) => x.niveau !== 'rupture')), q = minQ(p), choisie = false;
  const parCat = {tissus: ['#/tissus', t('cTissus')], accessoires: ['#/accessoires', t('cAcc')], parfums: ['#/parfums', t('cParf')], 'haute-couture': ['#/haute-couture', t('cHC')], 'pret-a-porter': ['#/pret-a-porter', t('cPAP')]}[p.categorie] || ['#/tissus', t('cTissus')];
  const dessiner = () => {
   const x = p.variantes[v];
   $('#fiche').innerHTML = `<div class="fil"><a href="#/">${esc(t('accueil'))}</a> / <a href="${parCat[0]}">${esc(parCat[1])}</a>${p.sous_categorie ? ` / <a href="#/tissus/${encodeURIComponent(p.sous_categorie)}">${esc(p.sous_categorie)}</a>` : ''}</div>
-  <div class="fiche"><div>${mediasFiche(p)}</div><div>
+  <div class="fiche"><div>${mediasFiche(p, choisie ? x.photos : null)}</div><div>
    <span class="eti">${esc(p.sous_categorie || '')}</span><h1>${esc(titreP(p))}</h1>
    <p class="prix">${prixHtml(deCouleur(p, x))}</p>
    ${p.sur_demande ? `<p><a class="lien" target="_blank" rel="noopener" href="${wa(t('msgPrix') + ' « ' + titreP(p) + (x && x.couleur !== 'Unique' ? ' · ' + x.couleur : '') + ' »')}">${esc(t('demanderPrix'))}</a></p>` : ''}
@@ -875,7 +878,7 @@ async function pageProduit(id) {
    ${(p.prix != null || p.sur_demande) && !p.promo ? `<div class="offre-prix" style="margin:6px 0 18px"><button type="button" class="lien" id="btnOffre" style="background:none;border:0;padding:0;cursor:pointer;font:inherit">${esc(t('proposerPrix'))}</button><div id="zoneOffre"></div></div>` : ''}
    <div class="infos">${p.unite === 'm' ? `<details><summary>${esc(t('combien'))}</summary><p>${esc(t('combienTxt'))}</p></details>` : ''}<details><summary>${esc(t('livraison'))}</summary><p>${esc(CAT.reglages && CAT.reglages.livraison || t('livraisonTxt'))}</p></details><details><summary>${esc(t('payerQ'))}</summary><p>${esc(t('payerTxt'))}</p></details></div>
   </div></div>`;
-  $$('.couleurs [data-v]').forEach((b) => b.onclick = () => { v = +b.dataset.v; dessiner(); });
+  $$('.couleurs [data-v]').forEach((b) => b.onclick = () => { v = +b.dataset.v; choisie = true; dessiner(); });
   const montrerQ = () => { const e = $('#q'); if (e.tagName === 'INPUT') e.value = String(q).replace('.', ','); else e.textContent = qteTxt(p, q); };
   $('#moins').onclick = () => { q = normQ(p, q - pasQ(p)); montrerQ(); };
   $('#plus').onclick = () => { q = normQ(p, q + pasQ(p)); montrerQ(); };
