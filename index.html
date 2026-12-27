@@ -858,19 +858,20 @@ async function pageProduit(id) {
  let p = prod(+id);
  if (!p) { $('#fiche').innerHTML = attente(); if (!charge) return; }
  try { p = await site('produit', {id: +id}); } catch (e) { if (!p) { $('#fiche').innerHTML = `<p class="rien">${esc(t('introuvable'))} <a class="lien" href="#/tissus">${esc(t('cTissus'))}</a></p>`; return; } }
- let v = Math.max(0, p.variantes.findIndex((x) => x.niveau !== 'rupture')), q = minQ(p), choisie = false;
+ const filmee = (p.videos || []).length ? p.variantes.find((x) => x.couleur === p.video_couleur && x.niveau !== 'rupture') : null;
+ let v = filmee ? filmee.i : Math.max(0, p.variantes.findIndex((x) => x.niveau !== 'rupture')), q = minQ(p), choisie = false;
  const parCat = {tissus: ['#/tissus', t('cTissus')], accessoires: ['#/accessoires', t('cAcc')], parfums: ['#/parfums', t('cParf')], 'haute-couture': ['#/haute-couture', t('cHC')], 'pret-a-porter': ['#/pret-a-porter', t('cPAP')]}[p.categorie] || ['#/tissus', t('cTissus')];
  const dessiner = () => {
   const x = p.variantes[v];
   $('#fiche').innerHTML = `<div class="fil"><a href="#/">${esc(t('accueil'))}</a> / <a href="${parCat[0]}">${esc(parCat[1])}</a>${p.sous_categorie ? ` / <a href="#/tissus/${encodeURIComponent(p.sous_categorie)}">${esc(p.sous_categorie)}</a>` : ''}</div>
-  <div class="fiche"><div>${mediasFiche(p, choisie ? x.photos : null)}</div><div>
+  <div class="fiche"><div>${mediasFiche(p, choisie && x.couleur !== p.video_couleur ? x.photos : null)}</div><div>
    <span class="eti">${esc(p.sous_categorie || '')}</span><h1>${esc(titreP(p))}</h1>
    <p class="prix">${prixHtml(deCouleur(p, x))}</p>
    ${p.sur_demande ? `<p><a class="lien" target="_blank" rel="noopener" href="${wa(t('msgPrix') + ' « ' + titreP(p) + (x && x.couleur !== 'Unique' ? ' · ' + x.couleur : '') + ' »')}">${esc(t('demanderPrix'))}</a></p>` : ''}
    ${p.promo ? `<p class="promo-fiche">${(() => { const c = deCouleur(p, x); return c.prix_public > c.prix ? '−' + Math.round((1 - c.prix / c.prix_public) * 100) + ' % · ' : ''; })()}${esc(p.promo.titre)}${p.promo.cadeau ? ' · ' + esc(p.promo.cadeau) : ''}</p>` : ''}
    ${p.description ? `<p class="desc">${esc(p.description)}</p>` : `<p class="desc">${esc(t(p.unite === 'piece' ? 'descPiece' : 'descTissu'))}</p>`}
    ${p.variantes.length > 1 || (x && x.couleur !== 'Unique') ? `<h3 class="etiq">${esc(t('couleur'))} : ${esc(x ? x.couleur : '')}</h3>
-   <div class="couleurs">${[...p.variantes].sort((a, b) => (a.niveau === 'rupture') - (b.niveau === 'rupture')).map((y) => `<button type="button" data-v="${y.i}" class="${y.i === v ? 'on' : ''}${y.photos && y.photos.length ? ' mini' : ''}" ${y.niveau === 'rupture' ? 'disabled' : ''}>${y.photos && y.photos.length ? `<img data-photo="${y.photos[0]}" alt="">` : ''}<span class="dispo ${NIV[y.niveau][0]}"><i></i></span>${esc(y.couleur)}</button>`).join('')}</div>` : ''}
+   <div class="couleurs">${[...p.variantes].sort((a, b) => (a.niveau === 'rupture') - (b.niveau === 'rupture')).map((y) => `<button type="button" data-v="${y.i}" class="${y.i === v ? 'on' : ''}${y.photos && y.photos.length ? ' mini' : ''}" ${y.niveau === 'rupture' ? 'disabled' : ''}>${y.photos && y.photos.length ? `<img data-photo="${y.photos[0]}" alt="">` : ''}<span class="dispo ${NIV[y.niveau][0]}"><i></i></span>${esc(y.couleur)}${y.couleur === p.video_couleur && (p.videos || []).length ? '\u00a0▶' : ''}</button>`).join('')}</div>` : ''}
    <p class="petit" style="margin:-8px 0 20px"><span class="dispo ${NIV[x.niveau][0]}"><i></i>${esc(nivTxt(x.niveau, p))}</span>${x.stock != null ? ' · ' + esc(String(x.stock).replace('.', ',')) + ' ' + (p.unite === 'm' ? 'm' : t('piece')) : ''}${p.qmin ? ' · ' + esc(t('minimum')) + ' ' + esc(qteTxt(p, p.qmin)) : ''}</p>
    <h3 class="etiq">${esc(p.unite === 'piece' ? t('quantite') : t('metrage'))}</h3>
    <div class="qte"><button type="button" id="moins" aria-label="−">−</button>${qChamp(p, q, 'id="q"').replace('<output>', '<output id="q">')}<button type="button" id="plus" aria-label="+">+</button></div>${p.unite === 'm' ? `<p class="petit qaide">${esc(t('saisirM'))}</p>` : ''}
@@ -1330,6 +1331,7 @@ async function ajouterPhotos(pid) {
   const hd = await envoyerMedia(pid, await enBlob(await imageReduite(f, 4096, 0.92)), 'image/jpeg');
   await appEd('site_video_lier', {produit: pid, url: legere + '#hd=' + encodeURIComponent(hd), mime: 'image/jpeg'}); }
  await rechargerEd('Photo ajoutée');
+ await couleursMedia(pid);
 }
 async function ajouterVideo(pid) {
  const [f] = await choisirFichier('video/*'); if (!f) return;
@@ -1339,6 +1341,20 @@ async function ajouterVideo(pid) {
  const url = await envoyerMedia(pid, f, type);
  await appEd('site_video_lier', {produit: pid, url, mime: type});
  await rechargerEd('Vidéo ajoutée');
+ await couleursMedia(pid);
+}
+/* Chaque photo et la video sont rattachees a leur couleur (seulement si le dessin en a plusieurs). */
+async function couleursMedia(pid) {
+ const p = (await appEd('site_produits')).find((x) => x.id === pid); if (!p || (p.variantes || []).length < 2) return;
+ const medias = [...(p.videos || []).map((x) => ({id: x.id, video: x.url, coul: x.couleur})), ...(p.photos || []).map((id) => ({id, coul: (p.photos_coul || {})[id]}))];
+ if (!medias.length) return;
+ for (const m of medias) if (!m.video) { const r = await appEd('site_photo', {id: m.id}); m.img = r.url ? r.url.split('#hd=')[0] : `data:${r.mime};base64,${r.data}`; }
+ const choix = (m) => `<select data-m="${m.id}" style="flex:1;margin:0"><option value="">Choisir la couleur…</option>${p.variantes.map((x) => `<option value="${esc(x.couleur)}"${x.couleur === m.coul ? ' selected' : ''}>${esc(x.couleur)}</option>`).join('')}</select>`;
+ const vue = (m) => m.video ? `<video src="${esc(m.video)}#t=0.1" muted playsinline preload="metadata" style="width:64px;height:64px;object-fit:cover;border-radius:8px"></video>` : `<img src="${esc(m.img)}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px">`;
+ fenEd(`<b>Couleur de chaque vue</b><div style="max-height:55vh;overflow:auto;margin:8px 0">${medias.map((m) => `<div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">${vue(m)}${choix(m)}</div>`).join('')}</div>`, async (f) => {
+  for (const s of f.querySelectorAll('[data-m]')) await appEd('site_photo_couleur', {id: +s.dataset.m, couleur: s.value});
+  await rechargerEd('Couleurs enregistrées');
+ });
 }
 async function retirerMedia(pid) {
  const L2 = await appEd('site_produits', {}); const p = (L2 || []).find((x) => x.id === pid); if (!p) return;
@@ -1361,8 +1377,8 @@ function decorerEd() {
  $$('.page.on [data-pid]').forEach((el) => {
   const pid = +el.dataset.pid, cadre = el.classList.contains('cadre') ? el : el.querySelector('.cadre'); if (!cadre || cadre.querySelector('.ed-btns')) return;
   const z = document.createElement('div'); z.className = 'ed-btns';
-  z.innerHTML = '<button type="button" data-a="ph">＋ Photo</button><button type="button" data-a="vd">＋ Vidéo</button><button type="button" class="non" data-a="rm">Retirer</button>';
-  z.querySelector('[data-a=ph]').onclick = go(() => ajouterPhotos(pid)); z.querySelector('[data-a=vd]').onclick = go(() => ajouterVideo(pid)); z.querySelector('[data-a=rm]').onclick = go(() => retirerMedia(pid));
+  z.innerHTML = '<button type="button" data-a="ph">＋ Photo</button><button type="button" data-a="vd">＋ Vidéo</button><button type="button" data-a="co">Couleurs</button><button type="button" class="non" data-a="rm">Retirer</button>';
+  z.querySelector('[data-a=ph]').onclick = go(() => ajouterPhotos(pid)); z.querySelector('[data-a=vd]').onclick = go(() => ajouterVideo(pid)); z.querySelector('[data-a=co]').onclick = go(() => couleursMedia(pid)); z.querySelector('[data-a=rm]').onclick = go(() => retirerMedia(pid));
   cadre.appendChild(z);
  });
  $$('.page.on [data-type]').forEach((el) => { const cadre = el.querySelector('.cadre'); if (cadre.querySelector('.ed-btns')) return;
