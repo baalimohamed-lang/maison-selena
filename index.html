@@ -230,13 +230,17 @@ html[dir=rtl] .titre-fondateur{letter-spacing:0;font-size:15px}.photo-fondateur 
 .fiche .cadre{aspect-ratio:4/5}
 .fiche .principal,.fiche .vignette{cursor:zoom-in}
 .voir-plus{position:absolute;right:10px;bottom:10px;width:34px;height:34px;border-radius:50%;background:rgba(27,20,15,.55);color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;pointer-events:none}
-.vignettes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
-.fiche .vignettes .cadre{aspect-ratio:1}
+.vignettes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.vignettes .cadre:last-child:nth-child(odd){grid-column:1/-1}
 .vignette.film::after{content:"▶";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6);font-size:18px;pointer-events:none}
 #visionneuse{position:fixed;inset:0;z-index:9999;background:rgba(14,10,8,.96);overflow:hidden}
 #visionneuse .scene{position:absolute;left:0;right:0;top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom);display:flex;align-items:center;justify-content:center;overflow:hidden}
 #visionneuse.avec-bande .scene{bottom:calc(98px + env(safe-area-inset-bottom))}
-#visionneuse .scene img,#visionneuse .scene video{max-width:100%;max-height:100%;object-fit:contain}
+#visionneuse .scene img,#visionneuse .scene video{max-width:100%;max-height:100%;object-fit:contain;flex:none}
+#visionneuse .film-bar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:26px 14px 10px;background:linear-gradient(transparent,rgba(0,0,0,.55));direction:ltr}
+#visionneuse .film-bar button{flex:none;width:44px;height:44px;padding:11px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;cursor:pointer}
+#visionneuse .film-bar svg{display:block;width:22px;height:22px;fill:currentColor}
+#visionneuse .film-bar input{flex:1;min-width:0;height:44px;margin:0;accent-color:#d9bc82;cursor:pointer}
 #visionneuse .scene img{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:zoom-in}
 #visionneuse .fermer-vue{position:absolute;z-index:2;top:calc(12px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:20px;cursor:pointer}
 #visionneuse .bande{position:absolute;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc(100% - 24px);display:flex;gap:8px;overflow-x:auto;padding:8px;border-radius:18px;background:rgba(255,255,255,.14);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);scrollbar-width:none}
@@ -352,7 +356,7 @@ button:disabled{opacity:.35;cursor:default}
 /* signature sur les videos */
 .cadre:not(.vignette):has(video)::after{content:'';position:absolute;left:50%;bottom:4.5%;width:24%;aspect-ratio:881/419;transform:translateX(-50%);background:url(a/signature.svg) center/contain no-repeat;opacity:.85;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6));pointer-events:none;z-index:2}
 #visionneuse .scene:has(video){top:calc(68px + env(safe-area-inset-top, 0px))}
-#visionneuse:has(.scene video)::after{content:'';position:absolute;left:14px;top:calc(env(safe-area-inset-top, 0px) + 14px);width:92px;aspect-ratio:881/419;background:url(a/signature.svg) center/contain no-repeat;opacity:.85;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6));pointer-events:none;z-index:2}
+#visionneuse:has(.scene video)::after,#visionneuse:has(.scene[data-zoom])::after{content:'';position:absolute;left:14px;top:calc(env(safe-area-inset-top, 0px) + 14px);width:92px;aspect-ratio:881/419;background:url(a/signature.svg) center/contain no-repeat;opacity:.85;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6));pointer-events:none;z-index:2}
 .ed-btns{position:absolute;inset:auto 8px 8px 8px;display:flex;gap:6px;z-index:5;flex-wrap:wrap}
 .ed-btns button{background:#1d1712;color:#f3e7cf;border:1px solid #b8955a;border-radius:999px;padding:7px 12px;font:12px/1 system-ui,sans-serif;cursor:pointer}
 .ed-btns button.non{background:#7a1f1f}
@@ -811,6 +815,22 @@ function loupe(d, m) {
  m.onpointercancel = (e) => doigts.delete(e.pointerId);
  m.onwheel = (e) => { e.preventDefault(); zoomer(k * (e.deltaY < 0 ? 1.2 : 1 / 1.2), e.clientX, e.clientY); };
 }
+/* Commandes de la video : les notres, pour que le plein ecran du telephone ne cache pas la signature. */
+function commandesFilm(scene, m) {
+ const ico = {jouer: 'M7 4l13 8-13 8z', pause: 'M6 4h4v16H6zM14 4h4v16h-4z', muet: 'M4 9v6h4l5 4V5L8 9zM16 9l5 6M21 9l-5 6', son: 'M4 9v6h4l5 4V5L8 9zM16 8a5 5 0 010 8'};
+ const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ico[k]}"${k === 'muet' || k === 'son' ? ' stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"' : ''}/></svg>`;
+ const L = {ar: ['تشغيل أو إيقاف', 'الصوت', 'موضع الفيديو'], en: ['Play or pause', 'Sound', 'Video position']}[document.documentElement.lang] || ['Lecture ou pause', 'Son', 'Position dans la vidéo'];
+ const b = document.createElement('div'); b.className = 'film-bar';
+ b.innerHTML = `<button type="button" aria-label="${L[0]}"></button><input type="range" min="0" max="1000" value="0" aria-label="${L[2]}"><button type="button" aria-label="${L[1]}"></button>`;
+ const [jeu, barre, son] = b.children; let tire = false;
+ const peindre = () => { jeu.innerHTML = svg(m.paused ? 'jouer' : 'pause'); son.innerHTML = svg(m.muted ? 'muet' : 'son'); };
+ const jouer = () => { if (m.paused) m.play().catch(() => {}); else m.pause(); };
+ jeu.onclick = jouer; m.onclick = jouer; son.onclick = () => { m.muted = !m.muted; };
+ m.onplay = m.onpause = m.onvolumechange = peindre;
+ m.ontimeupdate = () => { if (!tire && m.duration) barre.value = m.currentTime / m.duration * 1000; };
+ barre.oninput = () => { tire = true; if (m.duration) m.currentTime = barre.value / 1000 * m.duration; }; barre.onchange = () => { tire = false; };
+ peindre(); scene.appendChild(b);
+}
 function agrandir(el) {
  fermerVisionneuse(); if (!el.getAttribute('src')) return;
  const d = document.createElement('div'); d.id = 'visionneuse'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
@@ -821,7 +841,9 @@ function agrandir(el) {
   const film = e.tagName === 'VIDEO', m = document.createElement(film ? 'video' : 'img');
   m.src = e.getAttribute('src').replace('#t=0.1', '');
   scene.appendChild(m);
-  if (film) { m.controls = true; m.autoplay = true; m.loop = true; m.playsInline = true; m.muted = true; m.play().catch(() => {}); return; } /* muette par defaut : la cliente peut remettre le son */
+  if (film) { m.disablePictureInPicture = true; m.autoplay = true; m.loop = true; m.playsInline = true; m.muted = true; commandesFilm(scene, m); m.play().catch(() => {}); return; } /* muette par defaut : la cliente peut remettre le son */
+  /* toujours aussi grande que l'ecran le permet, meme si la photo est petite */
+  m.onload = () => { const f = Math.min(scene.clientWidth / m.naturalWidth, scene.clientHeight / m.naturalHeight); m.style.width = Math.round(m.naturalWidth * f) + 'px'; m.style.height = Math.round(m.naturalHeight * f) + 'px'; };
   m.alt = e.alt || ''; loupe(scene, m);
   const hd = m.src.split('#hd=')[1]; /* la version legere s'affiche tout de suite, la HD la remplace */
   if (hd) { const g = new Image(); g.onload = () => { if (m.isConnected) m.src = g.src; }; g.src = decodeURIComponent(hd); }
@@ -850,6 +872,7 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fermerVisionneuse(); });
 window.addEventListener('hashchange', fermerVisionneuse);
+window.addEventListener('resize', () => { const m = $('#visionneuse .scene img'); if (m && m.naturalWidth) m.onload(); });
 
 /* ===== Pages ===== */
 let filtre = 'tous';
