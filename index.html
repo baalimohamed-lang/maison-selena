@@ -351,7 +351,8 @@ button:disabled{opacity:.35;cursor:default}
 .vide-prod small{font-size:10px;letter-spacing:.18em;text-transform:uppercase}
 /* signature sur les videos */
 .cadre:not(.vignette):has(video)::after{content:'';position:absolute;left:50%;bottom:4.5%;width:24%;aspect-ratio:881/419;transform:translateX(-50%);background:url(a/signature.svg) center/contain no-repeat;opacity:.85;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6));pointer-events:none;z-index:2}
-#visionneuse .scene:has(video)::after{content:'';position:absolute;left:14px;top:calc(env(safe-area-inset-top, 0px) + 14px);width:92px;aspect-ratio:881/419;background:url(a/signature.svg) center/contain no-repeat;opacity:.85;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6));pointer-events:none;z-index:2}
+#visionneuse .scene:has(video){top:calc(68px + env(safe-area-inset-top, 0px))}
+#visionneuse:has(.scene video)::after{content:'';position:absolute;left:14px;top:calc(env(safe-area-inset-top, 0px) + 14px);width:92px;aspect-ratio:881/419;background:url(a/signature.svg) center/contain no-repeat;opacity:.85;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6));pointer-events:none;z-index:2}
 .ed-btns{position:absolute;inset:auto 8px 8px 8px;display:flex;gap:6px;z-index:5;flex-wrap:wrap}
 .ed-btns button{background:#1d1712;color:#f3e7cf;border:1px solid #b8955a;border-radius:999px;padding:7px 12px;font:12px/1 system-ui,sans-serif;cursor:pointer}
 .ed-btns button.non{background:#7a1f1f}
@@ -818,7 +819,7 @@ function agrandir(el) {
   const film = e.tagName === 'VIDEO', m = document.createElement(film ? 'video' : 'img');
   m.src = e.getAttribute('src').replace('#t=0.1', '');
   scene.appendChild(m);
-  if (film) { m.controls = true; m.autoplay = true; m.loop = true; m.playsInline = true; m.play().catch(() => { m.muted = true; m.play().catch(() => {}); }); return; }
+  if (film) { m.controls = true; m.autoplay = true; m.loop = true; m.playsInline = true; m.muted = true; m.play().catch(() => {}); return; } /* muette par defaut : la cliente peut remettre le son */
   m.alt = e.alt || ''; loupe(scene, m);
   const hd = m.src.split('#hd=')[1]; /* la version legere s'affiche tout de suite, la HD la remplace */
   if (hd) { const g = new Image(); g.onload = () => { if (m.isConnected) m.src = g.src; }; g.src = decodeURIComponent(hd); }
