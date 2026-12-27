@@ -228,7 +228,6 @@ html[dir=rtl] .titre-fondateur{letter-spacing:0;font-size:15px}.photo-fondateur 
 .fiche{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(30px,6vw,90px);align-items:start}
 @media(max-width:860px){.fiche{grid-template-columns:minmax(0,1fr)}}
 .fiche .cadre{aspect-ratio:4/5}
-.fiche .principal,.fiche .vignette{cursor:zoom-in}
 .voir-plus{position:absolute;right:10px;bottom:10px;width:34px;height:34px;border-radius:50%;background:rgba(27,20,15,.55);color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;pointer-events:none}
 .vignettes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
 .vignettes .cadre:last-child:nth-child(odd){grid-column:1/-1}
@@ -238,10 +237,40 @@ html[dir=rtl] .titre-fondateur{letter-spacing:0;font-size:15px}.photo-fondateur 
 .points i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.3;transition:opacity .2s,transform .2s}
 .points i.on{opacity:1;transform:scale(1.35)}
 .fiche .points{margin-top:10px;height:8px}
-.fiche .principal{touch-action:pan-y pinch-zoom}
-#visionneuse .points{position:absolute;z-index:2;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));color:#fff}
-#visionneuse.avec-bande .points{bottom:calc(92px + env(safe-area-inset-bottom))}
-#visionneuse.avec-bande.avec-points .scene{bottom:calc(112px + env(safe-area-inset-bottom))}
+/* galerie : une page par vue, on glisse comme sur un telephone */
+.galerie{position:relative;overflow:hidden}
+.galerie .rail{display:flex;width:100%;height:100%;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;direction:ltr}
+.galerie .rail::-webkit-scrollbar{display:none}
+.galerie .vue{position:relative;flex:0 0 100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;cursor:zoom-in}
+.galerie .vue>img,.galerie .vue>video{width:100%;height:100%;object-fit:cover;display:block}
+.vue-nom,.vue-ajout{position:absolute;z-index:3;top:10px;min-height:40px;display:flex;align-items:center;border-radius:999px;font-size:13px;line-height:1.25;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.vue-nom{left:10px;max-width:46%;padding:6px 14px;background:rgba(27,20,15,.55);color:#fff;pointer-events:none}
+.vue-ajout{right:10px;padding:8px 16px;border:0;background:rgba(255,253,249,.94);color:#1d140f;font-family:inherit;font-weight:600;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.vue-ajout:disabled{opacity:.6;cursor:default}
+.fiche .points{gap:9px;height:12px}
+.fiche .points i{width:9px;height:9px}
+#visionneuse .vue-barre{position:absolute;z-index:3;left:12px;right:12px;bottom:calc(128px + env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:10px}
+#visionneuse .vue-barre .vue-nom,#visionneuse .vue-barre .vue-ajout{position:static;max-width:none;min-height:46px;font-size:15px}
+#visionneuse .vue-barre .vue-nom{background:rgba(255,255,255,.18)}
+#visionneuse.avec-barre .scene{bottom:calc(184px + env(safe-area-inset-bottom))}
+#visionneuse.avec-barre:not(.avec-bande) .vue-barre{bottom:calc(64px + env(safe-area-inset-bottom))}
+#visionneuse.avec-barre:not(.avec-bande) .scene{bottom:calc(120px + env(safe-area-inset-bottom))}
+.feuille{position:fixed;inset:0;z-index:10000;display:flex;align-items:flex-end;justify-content:center;background:rgba(14,10,8,.5)}
+.feuille>div{width:100%;max-width:480px;max-height:85vh;overflow:auto;background:#fffdf9;color:#1d140f;border-radius:22px 22px 0 0;padding:20px 20px calc(22px + env(safe-area-inset-bottom))}
+.feuille h3{margin:0 0 4px;font-weight:400;font-size:20px}
+.feuille .choix{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.feuille .choix button{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid #d9cfc0;background:none;color:inherit;font:inherit;font-size:14px;cursor:pointer}
+.feuille .choix button.on{border-color:#1d140f;background:#1d140f;color:#fff}
+.feuille .choix button:disabled{opacity:.4;text-decoration:line-through}
+.feuille .combien{display:flex;align-items:center;justify-content:center;gap:18px;margin:6px 0 16px}
+.feuille .combien button{width:52px;height:52px;border-radius:50%;border:1px solid #d9cfc0;background:none;color:inherit;font-size:26px;cursor:pointer}
+.feuille .combien b{min-width:110px;text-align:center;font-weight:400;font-size:28px;font-variant-numeric:tabular-nums}
+.feuille .btn{display:block;width:100%;text-align:center;box-sizing:border-box}
+.feuille .lien{display:block;width:100%;margin-top:12px;background:none;border:0;text-align:center;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
+#visionneuse .points{position:absolute;z-index:2;left:0;right:0;gap:10px;bottom:calc(10px + env(safe-area-inset-bottom));color:#fff}
+#visionneuse .points i{width:9px;height:9px}
+#visionneuse.avec-bande .points{bottom:calc(108px + env(safe-area-inset-bottom))}
+#visionneuse.avec-bande.avec-points .scene{bottom:calc(130px + env(safe-area-inset-bottom))}
 .aide-zoom{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:86px;height:86px;border-radius:50%;background:rgba(14,10,8,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;pointer-events:none;animation:aide-fin 5s forwards}
 .aide-zoom svg{width:46px;height:46px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .aide-zoom .d1,.aide-zoom .d2{animation:ecarte 1.4s ease-in-out infinite}
@@ -260,7 +289,7 @@ html[dir=rtl] .titre-fondateur{letter-spacing:0;font-size:15px}.photo-fondateur 
 #visionneuse .scene img{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:zoom-in}
 #visionneuse .fermer-vue{position:absolute;z-index:2;top:calc(12px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:20px;cursor:pointer}
 #visionneuse .bande{position:absolute;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc(100% - 24px);display:flex;gap:8px;overflow-x:auto;padding:8px;border-radius:18px;background:rgba(255,255,255,.14);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);scrollbar-width:none}
-#visionneuse .bande button{flex:none;position:relative;width:58px;height:58px;padding:0;border:2px solid transparent;border-radius:12px;overflow:hidden;background:none;opacity:.6;cursor:pointer}
+#visionneuse .bande button{flex:none;position:relative;width:70px;height:70px;padding:0;border:2px solid transparent;border-radius:12px;overflow:hidden;background:none;opacity:.6;cursor:pointer}
 #visionneuse .bande button.on{border-color:#fff;opacity:1}
 #visionneuse .bande img,#visionneuse .bande video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 #visionneuse .bande .film::after{content:"▶";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6);font-size:14px}
@@ -370,7 +399,7 @@ button:disabled{opacity:.35;cursor:default}
 .vide-prod b{font-weight:300;font-size:20px;color:#5a4a39;letter-spacing:-.01em;line-height:1.2}
 .vide-prod small{font-size:10px;letter-spacing:.18em;text-transform:uppercase}
 /* signature sur les videos */
-.cadre:not(.vignette):has(video)::after{content:'';position:absolute;left:50%;bottom:4.5%;width:24%;aspect-ratio:881/419;transform:translateX(-50%);background:url(a/signature.svg) center/contain no-repeat;opacity:.85;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6));pointer-events:none;z-index:2}
+.cadre:not(.vignette):not(.galerie):has(video)::after,.galerie .vue:has(video)::after{content:'';position:absolute;left:50%;bottom:4.5%;width:24%;aspect-ratio:881/419;transform:translateX(-50%);background:url(a/signature.svg) center/contain no-repeat;opacity:.85;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6));pointer-events:none;z-index:2}
 #visionneuse .scene:has(video){top:calc(68px + env(safe-area-inset-top, 0px))}
 #visionneuse:has(.scene video)::after,#visionneuse:has(.scene[data-zoom])::after{content:'';position:absolute;left:14px;top:calc(env(safe-area-inset-top, 0px) + 14px);width:92px;aspect-ratio:881/419;background:url(a/signature.svg) center/contain no-repeat;opacity:.85;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6));pointer-events:none;z-index:2}
 .ed-btns{position:absolute;inset:auto 8px 8px 8px;display:flex;gap:6px;z-index:5;flex-wrap:wrap}
@@ -779,42 +808,62 @@ const carte = (p) => { if (surMesure(p)) return `<a class="produit" href="#/prod
  <div class="ligne" style="margin-top:2px"><span>${p.variantes.length > 1 ? esc(p.variantes.length + ' ' + t('couleurs')) : ''}</span></div></a>`; };
 const attente = () => `<p class="rien">${esc(erreurCat ? t('horsLigne') : t('chargement'))}</p>`;
 
-/* La fiche : la premiere video en principal, le reste en vignettes. Un toucher agrandit. */
-/* coul : photos de la couleur touchee. Elles passent en grand, la video et les autres vues restent en vignettes. */
-function mediasFiche(p, coul) {
- const vids = p.videos || [], tout = p.photos || [], c = (coul || []).filter((f) => tout.includes(f));
- const photosP = [...c, ...tout.filter((f) => !c.includes(f))], film = vids.length && !c.length;
- const grand = film
-  ? `<video data-voir="video" src="${esc(vids[0])}" data-affiche="${photosP.length ? photosP[0] : ''}" muted loop playsinline preload="metadata" aria-label="${esc(titreP(p))}"></video><span class="voir-plus" aria-hidden="true">⤢</span>`
-  : c.length ? `<img data-voir="photo" data-photo="${c[0]}" alt="${esc(titreP(p))}">` : visuel(p, true);
- const film2 = (u) => `<div class="cadre vignette film"><video data-voir="video" src="${esc(u)}#t=0.1" muted playsinline preload="metadata"></video></div>`;
- const imgs = (film ? photosP : photosP.slice(1)).slice(0, 12).map((f) => `<div class="cadre vignette"><img data-voir="photo" data-photo="${f}" alt="${esc(titreP(p))}"></div>`);
- const vignettes = film ? [...imgs, ...vids.slice(1).map(film2)] : [...vids.map(film2), ...imgs];
- return `<div class="cadre principal" data-pid="${p.id}" data-fiche="1">${grand}</div>${vignettes.length && /data-(voir|photo|affiche)|<video|<img/.test(grand) ? points(vignettes.length + 1, 0) : ''}${vignettes.length ? `<div class="vignettes">${vignettes.join('')}</div>` : ''}`;
-}
+/* La fiche : une page par vue (video d'abord, puis chaque couleur), son nom ecrit dessus et l'ajout au panier direct. */
 const points = (n, i) => `<div class="points" aria-hidden="true">${Array.from({length: n}, (_, k) => `<i${k === i ? ' class="on"' : ''}></i>`).join('')}</div>`;
 const allumer = (racine, i) => racine.querySelectorAll('.points i').forEach((p, k) => p.classList.toggle('on', k === i));
-/* Glisser d'un doigt, nettement a l'horizontale. */
+const nomVue = (p, i) => { const x = i == null ? null : p.variantes.find((y) => y.i === i); return x && x.couleur !== 'Unique' ? nomC(x) : ''; };
+function vuesFiche(p) {
+ const vids = p.videos || [], tout = p.photos || [], L = [], mises = new Set();
+ const filmee = p.variantes.find((x) => x.couleur === p.video_couleur);
+ vids.forEach((u, k) => L.push({video: u, i: k === 0 && filmee ? filmee.i : null}));
+ [...p.variantes].sort((a, b) => (a.niveau === 'rupture') - (b.niveau === 'rupture') || (parseFloat(a.num) || 1e9) - (parseFloat(b.num) || 1e9)).forEach((x) => (x.photos || []).forEach((f) => { if (tout.includes(f) && !mises.has(f)) { mises.add(f); L.push({photo: f, i: x.i}); } }));
+ tout.forEach((f) => { if (!mises.has(f)) L.push({photo: f, i: p.variantes.length === 1 ? p.variantes[0].i : null}); });
+ return L.slice(0, 16);
+}
+const bouton = (p, i) => { if (surMesure(p)) return ''; const x = i == null ? null : p.variantes.find((y) => y.i === i), fini = x && x.niveau === 'rupture';
+ return `<button type="button" class="vue-ajout" data-aj="${i == null ? '' : i}" ${fini ? 'disabled' : ''}>${esc(t(fini ? 'dRupture' : 'ajouter'))}</button>`; };
+function mediasFiche(p) {
+ const L = vuesFiche(p);
+ if (!L.length) return `<div class="cadre principal" data-pid="${p.id}" data-fiche="1">${visuel(p, true)}</div>`;
+ const premiere = L.find((x) => x.photo), affiche = premiere ? premiere.photo : '';
+ const vue = (m) => `<div class="vue" data-i="${m.i == null ? '' : m.i}">${m.video ? `<video data-voir="video" src="${esc(m.video)}${affiche ? '' : '#t=0.1'}" data-affiche="${affiche}" muted loop playsinline preload="metadata" aria-label="${esc(titreP(p))}"></video>` : `<img data-voir="photo" data-photo="${m.photo}" alt="${esc(titreP(p) + ' ' + nomVue(p, m.i))}">`}${nomVue(p, m.i) ? `<span class="vue-nom"><bdi>${esc(nomVue(p, m.i))}</bdi></span>` : ''}${bouton(p, m.i)}</div>`;
+ return `<div class="cadre principal galerie" data-pid="${p.id}" data-fiche="1"><div class="rail">${L.map(vue).join('')}</div></div>${L.length > 1 ? points(L.length, 0) : ''}`;
+}
+/* Glisser d'un doigt, nettement a l'horizontale (plein ecran). */
 function glissement(t0, t1) { const dx = t1.clientX - t0.x, dy = t1.clientY - t0.y; return Math.abs(dx) > 45 && Math.abs(dy) < Math.abs(dx) * 0.6 ? (dx < 0 ? 1 : -1) : 0; }
-/* Sur la fiche : glisser la grande photo passe aux autres couleurs, les points suivent. */
-let glisseFiche = null, dernierGlisse = 0;
-addEventListener('touchstart', (e) => { const c = e.target.closest && e.target.closest('#fiche .principal'); glisseFiche = c && e.touches.length === 1 ? {c, x: e.touches[0].clientX, y: e.touches[0].clientY} : null; }, {passive: true});
-addEventListener('touchend', (e) => {
- const g = glisseFiche; glisseFiche = null; if (!g) return; const sens = glissement(g, e.changedTouches[0]); if (!sens) return;
- const c = g.c, vignettes = $$('#fiche .vignette [data-voir]'); if (!vignettes.length) return;
- if (!c._premier) c._premier = c.querySelector('video,img'); if (!c._premier) return;
- const L = [c._premier, ...vignettes], n = L.length, i = ((c._i || 0) + sens + n) % n, source = L[i];
- if (!source.getAttribute('src')) return;
- let m = source;
- if (i) { m = source.cloneNode(); ['data-photo', 'data-affiche'].forEach((a) => m.removeAttribute(a)); if (m.tagName === 'VIDEO') { m.src = source.getAttribute('src').replace('#t=0.1', ''); m.muted = true; m.loop = true; m.playsInline = true; } }
- c.querySelector('video,img').replaceWith(m); c._i = i; dernierGlisse = Date.now();
- if (m.tagName === 'VIDEO') m.play().catch(() => {});
- const bouton = c.querySelector('.voir-plus'); if (bouton) bouton.hidden = m.tagName !== 'VIDEO';
- allumer(c.parentElement, i);
-}, {passive: true});
+/* Les points suivent la page affichee. */
+document.addEventListener('scroll', (e) => { const r = e.target; if (r.classList && r.classList.contains('rail') && r.clientWidth) allumer(r.closest('.galerie').parentElement, Math.round(r.scrollLeft / r.clientWidth)); }, true);
+/* Ajouter depuis une photo : couleur, longueur, panier. */
+let ficheP = null;
+function fermerFeuille() { const f = $('.feuille'); if (f) f.remove(); }
+function feuilleAjout(p, i) {
+ fermerFeuille();
+ const liste = [...p.variantes].sort((a, b) => (a.niveau === 'rupture') - (b.niveau === 'rupture') || (parseFloat(a.num) || 1e9) - (parseFloat(b.num) || 1e9));
+ let v = i != null ? i : liste.length === 1 ? liste[0].i : null, q = minQ(p);
+ const f = document.createElement('div'); f.className = 'feuille'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-modal', 'true');
+ const dessiner = () => { const x = v == null ? null : p.variantes.find((y) => y.i === v);
+  f.innerHTML = `<div><h3>${esc(titreP(p))}</h3><p class="prix" style="margin:0">${prixHtml(x ? deCouleur(p, x) : p)}</p>
+   ${liste.length > 1 ? `<div class="choix">${liste.map((y) => `<button type="button" data-c="${y.i}" class="${y.i === v ? 'on' : ''}" ${y.niveau === 'rupture' ? 'disabled' : ''}><bdi>${esc(nomC(y))}</bdi></button>`).join('')}</div>` : ''}
+   <p class="petit" style="text-align:center;margin:12px 0 6px">${esc(p.unite === 'piece' ? t('quantite') : t('metrage'))}</p>
+   <div class="combien"><button type="button" data-q="-1" aria-label="−">−</button><b>${esc(qteTxt(p, q))}</b><button type="button" data-q="1" aria-label="+">+</button></div>
+   <button type="button" class="btn plein" data-ok ${x && x.niveau !== 'rupture' ? '' : 'disabled'}>${esc(x ? t('ajouter') : t('couleur') + ' ?')}</button>
+   <button type="button" class="lien" data-non>${esc(t('fermer'))}</button></div>`; };
+ f.onclick = (e) => { const b = e.target.closest('button');
+  if (e.target === f || (b && b.hasAttribute('data-non'))) return fermerFeuille();
+  if (!b) return;
+  if (b.dataset.c) { v = +b.dataset.c; dessiner(); }
+  else if (b.dataset.q) { q = normQ(p, q + pasQ(p) * +b.dataset.q); dessiner(); }
+  else if (b.hasAttribute('data-ok')) { const l = panier.find((y) => y.p === p.id && y.v === v && !y.o); if (l) l.q = normQ(p, l.q + q); else panier.push({p: p.id, v, q}); garder();
+   f.innerHTML = `<div><h3>${esc(t('ajoute'))} ✓</h3><p style="margin:6px 0 18px">${esc(titreP(p))} · <bdi>${esc(nomVue(p, v))}</bdi> · ${esc(qteTxt(p, q))}</p><a class="btn plein" href="#/panier">${esc(t('voirPanier'))}</a><button type="button" class="lien" data-non>${esc(t('fermer'))}</button></div>`;
+   f.querySelector('a').onclick = () => { fermerFeuille(); fermerVisionneuse(); }; }
+ };
+ dessiner(); document.body.appendChild(f);
+}
+addEventListener('hashchange', fermerFeuille);
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('.vue-ajout'); if (!b || !ficheP) return; e.stopPropagation(); feuilleAjout(ficheP, b.dataset.aj === '' ? null : +b.dataset.aj); }, true);
 function fermerVisionneuse() {
  const d = $('#visionneuse'); if (!d) return; d.remove(); document.documentElement.style.overflow = '';
- const v = $('.page.on .principal video'); if (v) v.play().catch(() => {});
+ const v = $('.page.on .principal video'); if (v && v.getBoundingClientRect().right > 0 && v.getBoundingClientRect().left < innerWidth) v.play().catch(() => {});
 }
 /* Loupe : pincer pour zoomer, deux touchers pour zoomer ou revenir, glisser pour se deplacer. */
 function loupe(d, m) {
@@ -888,11 +937,14 @@ function agrandir(el) {
  d.append(scene, x);
  /* les autres vues et couleurs du meme dessin, en petit, sur fond transparent */
  const adresse = (e) => (e.getAttribute('src') || '').replace('#t=0.1', '');
- const grande = $('#fiche .principal'), premier = grande && (grande._premier || grande.querySelector('video,img'));
- const toutes = el.closest('#fiche') ? [premier, ...$$('#fiche .vignette [data-voir]')].filter((e) => e && adresse(e)) : [];
+ const toutes = el.closest('#fiche') ? $$('#fiche .principal [data-voir]').filter((e) => adresse(e)) : [];
  const vues = toutes.filter((e, i) => toutes.findIndex((f) => adresse(f) === adresse(e)) === i);
+ /* sous la photo agrandie : le nom de la couleur et l'ajout au panier */
+ const barre = (e) => { let z = d.querySelector('.vue-barre'); const vue = e.closest && e.closest('#fiche .vue'); if (!vue || !ficheP) { if (z) z.remove(); d.classList.remove('avec-barre'); return; }
+  if (!z) { z = document.createElement('div'); z.className = 'vue-barre'; d.appendChild(z); }
+  const i = vue.dataset.i === '' ? null : +vue.dataset.i; z.innerHTML = (nomVue(ficheP, i) ? `<span class="vue-nom"><bdi>${esc(nomVue(ficheP, i))}</bdi></span>` : '') + bouton(ficheP, i); d.classList.add('avec-barre'); };
  let ici = Math.max(0, vues.findIndex((e) => adresse(e) === adresse(el)));
- const aller = (i) => { ici = (i + vues.length) % vues.length; const boutons = $$('#visionneuse .bande button'); boutons.forEach((y, k) => y.classList.toggle('on', k === ici)); if (boutons[ici]) boutons[ici].scrollIntoView({block: 'nearest', inline: 'center'}); allumer(d, ici); montrer(vues[ici]); };
+ const aller = (i) => { ici = (i + vues.length) % vues.length; const boutons = $$('#visionneuse .bande button'); boutons.forEach((y, k) => y.classList.toggle('on', k === ici)); if (boutons[ici]) boutons[ici].scrollIntoView({block: 'nearest', inline: 'center'}); allumer(d, ici); barre(vues[ici]); montrer(vues[ici]); const rail = $('#fiche .rail'), page = vues[ici].closest('.vue'); if (rail && page) rail.scrollLeft = page.offsetLeft - rail.firstElementChild.offsetLeft; };
  if (vues.length > 1) {
   const bande = document.createElement('div'); bande.className = 'bande';
   vues.forEach((e, k) => { const b = document.createElement('button'); b.type = 'button'; if (k === ici) b.className = 'on';
@@ -909,13 +961,14 @@ function agrandir(el) {
  /* petit repere « deux doigts », jusqu'au premier agrandissement */
  let dejaZoome = false; try { dejaZoome = !!localStorage.getItem('selena.zoom'); } catch (_) {}
  if (!dejaZoome && el.tagName !== 'VIDEO') d.insertAdjacentHTML('beforeend', '<div class="aide-zoom" aria-hidden="true"><svg viewBox="0 0 48 48"><g class="d1"><path d="M28 10h10v10M38 10L27 21"/></g><g class="d2"><path d="M20 38H10V28M10 38l11-11"/></g><circle cx="13" cy="13" r="4"/><circle cx="35" cy="35" r="4"/></svg></div>');
+ barre(el);
  document.body.appendChild(d); document.documentElement.style.overflow = 'hidden';
  $$('.page.on video').forEach((v) => v.pause());
  montrer(el); x.focus();
 }
 document.addEventListener('click', (e) => {
  if (e.target.closest('.ed-btns, #visionneuse')) return;
- const c = e.target.closest('#fiche .principal, #fiche .vignette'); if (!c || Date.now() - dernierGlisse < 500) return;
+ const c = e.target.closest('#fiche .vue, #fiche .principal:not(.galerie)'); if (!c) return;
  const el = c.querySelector('[data-voir], img'); if (el) agrandir(el);
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fermerVisionneuse(); });
@@ -939,12 +992,13 @@ async function pageProduit(id) {
  if (!p) { $('#fiche').innerHTML = attente(); if (!charge) return; }
  try { p = await site('produit', {id: +id}); } catch (e) { if (!p) { $('#fiche').innerHTML = `<p class="rien">${esc(t('introuvable'))} <a class="lien" href="#/tissus">${esc(t('cTissus'))}</a></p>`; return; } }
  const filmee = (p.videos || []).length ? p.variantes.find((x) => x.couleur === p.video_couleur && x.niveau !== 'rupture') : null;
- let v = filmee ? filmee.i : Math.max(0, p.variantes.findIndex((x) => x.niveau !== 'rupture')), q = minQ(p), choisie = false;
+ let v = filmee ? filmee.i : Math.max(0, p.variantes.findIndex((x) => x.niveau !== 'rupture')), q = minQ(p);
  const parCat = {tissus: ['#/tissus', t('cTissus')], accessoires: ['#/accessoires', t('cAcc')], parfums: ['#/parfums', t('cParf')], 'haute-couture': ['#/haute-couture', t('cHC')], 'pret-a-porter': ['#/pret-a-porter', t('cPAP')]}[p.categorie] || ['#/tissus', t('cTissus')];
  const dessiner = () => {
   const x = p.variantes[v];
+  ficheP = p; const galerie = $('#fiche .galerie'), garde = galerie && +galerie.dataset.pid === p.id ? galerie : null, position = garde ? garde.querySelector('.rail').scrollLeft : 0;
   $('#fiche').innerHTML = `<div class="fil"><a href="#/">${esc(t('accueil'))}</a> / <a href="${parCat[0]}">${esc(parCat[1])}</a>${p.sous_categorie ? ` / <a href="#/tissus/${encodeURIComponent(p.sous_categorie)}">${esc(p.sous_categorie)}</a>` : ''}</div>
-  <div class="fiche"><div>${mediasFiche(p, choisie && x.couleur !== p.video_couleur ? x.photos : null)}${p.categorie === 'tissus' && ((p.photos || []).length || (p.videos || []).length) ? `<p class="petit" style="margin:10px 0 0">${esc(t('vrai'))}</p>` : ''}</div><div>
+  <div class="fiche"><div>${mediasFiche(p)}${p.categorie === 'tissus' && ((p.photos || []).length || (p.videos || []).length) ? `<p class="petit" style="margin:10px 0 0">${esc(t('vrai'))}</p>` : ''}</div><div>
    <span class="eti">${esc(p.sous_categorie || '')}</span><h1>${esc(titreP(p))}</h1>
    <p class="prix">${prixHtml(deCouleur(p, x))}</p>
    ${p.sur_demande ? `<p><a class="lien" target="_blank" rel="noopener" href="${wa(t('msgPrix') + ' « ' + titreP(p) + (x && x.couleur !== 'Unique' ? ' · ' + nomC(x) : '') + ' »')}">${esc(t('demanderPrix'))}</a></p>` : ''}
@@ -960,7 +1014,7 @@ async function pageProduit(id) {
    ${(p.prix != null || p.sur_demande) && !p.promo ? `<div class="offre-prix" style="margin:6px 0 18px"><button type="button" class="lien" id="btnOffre" style="background:none;border:0;padding:0;cursor:pointer;font:inherit">${esc(t('proposerPrix'))}</button><div id="zoneOffre"></div></div>` : ''}
    <div class="infos">${p.unite === 'm' ? `<details><summary>${esc(t('combien'))}</summary><p>${esc(t('combienTxt'))}</p></details>` : ''}<details><summary>${esc(t('livraison'))}</summary><p>${esc(CAT.reglages && CAT.reglages.livraison || t('livraisonTxt'))}</p></details><details><summary>${esc(t('payerQ'))}</summary><p>${esc(t('payerTxt'))}</p></details></div>
   </div></div>`;
-  $$('.couleurs [data-v]').forEach((b) => b.onclick = () => { v = +b.dataset.v; choisie = true; dessiner(); });
+  $$('.couleurs [data-v]').forEach((b) => b.onclick = () => { v = +b.dataset.v; dessiner(); const rail = $('#fiche .rail'), page = rail && rail.querySelector(`.vue[data-i="${v}"]`); if (page) { rail.scrollTo({left: page.offsetLeft - rail.firstElementChild.offsetLeft, behavior: 'smooth'}); rail.scrollIntoView({block: 'nearest', behavior: 'smooth'}); } });
   const montrerQ = () => { const e = $('#q'); if (e.tagName === 'INPUT') e.value = String(q).replace('.', ','); else e.textContent = qteTxt(p, q); };
   $('#moins').onclick = () => { q = normQ(p, q - pasQ(p)); montrerQ(); };
   $('#plus').onclick = () => { q = normQ(p, q + pasQ(p)); montrerQ(); };
@@ -997,7 +1051,10 @@ async function pageProduit(id) {
    if (!p.description) { const d = f.querySelector('p.desc'); if (d) d.textContent = t('descCreation'); }
    f.querySelector('.ajout').innerHTML = `<a class="btn plein" href="#/rendez-vous">${esc(t('prendreRdv'))}</a><a class="lien" href="${wa(t('msgCreation') + ' « ' + titreP(p) + ' »')}" target="_blank" rel="noopener">${esc(t('conseil'))}</a>`;
   }
-  remplirPhotos($('#fiche')); decorerEd();
+  remplirPhotos($('#fiche'));
+  /* la galerie deja affichee reste en place (pas de rechargement) */
+  if (garde) { const neuve = $('#fiche .galerie'), sous = neuve.nextElementSibling; neuve.replaceWith(garde); garde.querySelector('.rail').scrollLeft = position; if (sous && sous.classList.contains('points')) allumer(sous.parentElement, Math.round(position / (garde.clientWidth || 1))); }
+  decorerEd();
  };
  dessiner();
 }
@@ -1271,7 +1328,7 @@ $('#retour').addEventListener('click', retour);
 var tx = null;
 addEventListener('touchstart', (e) => {
  const t = e.touches[0]; tx = null;
- if (e.touches.length !== 1 || t.clientX < 28 || e.target.closest('#visionneuse, #fiche .principal') || $('#menu').classList.contains('on') || $('#retour').hidden) return;
+ if (e.touches.length !== 1 || t.clientX < 28 || e.target.closest('#visionneuse, #fiche .galerie, .feuille') || $('#menu').classList.contains('on') || $('#retour').hidden) return;
  for (let n = e.target; n && n !== document.body; n = n.parentElement) {
   if (n.matches && n.matches('input,textarea,select,#menu')) return;
   const cs = getComputedStyle(n); if (/(auto|scroll)/.test(cs.overflowX) && n.scrollWidth > n.clientWidth) return;
@@ -1329,7 +1386,7 @@ function grandeOffre() {
   tic(); megaMinuterie = setInterval(tic, 1000);
  }
  const cle = 'selena.mega.' + p.titre;
- if (!sessionStorage.getItem(cle)) { try { sessionStorage.setItem(cle, '1'); } catch (e) {} setTimeout(() => { z.hidden = false; document.documentElement.style.overflow = 'hidden'; }, 1200); }
+ if (!sessionStorage.getItem(cle) && !location.hash.startsWith('#/produit/')) { try { sessionStorage.setItem(cle, '1'); } catch (e) {} setTimeout(() => { z.hidden = false; document.documentElement.style.overflow = 'hidden'; }, 1200); }
 }
 function sousMenu() {
  const sous = [...new Set(CAT.produits.filter((p) => p.categorie === 'tissus').map((p) => p.sous_categorie).filter(Boolean))];
