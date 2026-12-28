@@ -788,12 +788,19 @@ async function photo(id) {
  if (!photos.has(id)) photos.set(id, site('photo', {id}).then((r) => r ? (r.url || 'data:' + r.mime + ';base64,' + r.data) : null).catch(() => null));
  return photos.get(id);
 }
+/* Photos allegees : le stockage redimensionne la meme image a la volee (plus petite = beaucoup plus rapide).
+   Vignette legere dans les listes, taille moyenne sur la fiche, pleine qualite seulement au zoom.
+   Les images "a/..." du site, les data: et les anciennes restent prises en charge sans rien changer. */
+const estMedia = (b) => b.includes('/object/public/site-medias/');
+const rendre = (u, large, q) => { const b = String(u || '').split('#')[0]; return estMedia(b) ? b.replace('/object/public/', '/render/image/public/') + '?width=' + large + '&quality=' + (q || 65) : b; };
+const hdDe = (u) => { const p = String(u || '').split('#hd=')[1]; return p ? decodeURIComponent(p) : ''; };
 const visuel = (p, grand) => p.videos && p.videos.length ? `<video src="${esc(p.videos[0])}${p.photos && p.photos.length ? '' : '#t=0.1'}" data-affiche="${p.photos && p.photos.length ? p.photos[0] : ''}" muted loop playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover"></video>`
  : p.photos && p.photos.length ? `<img data-photo="${p.photos[0]}" alt="${esc(titreP(p))}">` : `<div class="vide-prod"><small>${esc(p.sous_categorie || t({'pret-a-porter': 'cPAP', accessoires: 'cAcc', parfums: 'cParf', 'haute-couture': 'cHC'}[p.categorie] || 'cTissus'))}</small><b>${esc(titreP(p))}</b>${grand ? `<small>${esc(t('photo'))}</small>` : ''}</div>`;
 /* Les videos demarrent quand on arrive dessus en faisant defiler, et s'arretent hors de l'ecran. */
 const regard = new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting && !$('#visionneuse')) x.target.play().catch(() => {}); else x.target.pause(); }), {threshold: .5});
 function remplirPhotos(racine) {
- racine.querySelectorAll('video[data-affiche]').forEach(async (v) => { regard.observe(v); const a = v.dataset.affiche; if (!a) return; const u = await photo(/^\d+$/.test(a) ? +a : a); if (u) v.poster = u.split('#hd=')[0]; }); racine.querySelectorAll('img[data-photo]').forEach(async (im) => { const v = im.dataset.photo; const u = await photo(/^\d+$/.test(v) ? +v : v); if (u) im.src = u; }); }
+ racine.querySelectorAll('video[data-affiche]').forEach(async (v) => { regard.observe(v); const a = v.dataset.affiche; if (!a) return; const u = await photo(/^\d+$/.test(a) ? +a : a); if (u) v.poster = rendre(u, v.closest('[data-fiche]') ? 1200 : 640, 70); });
+ racine.querySelectorAll('img[data-photo]').forEach(async (im) => { const v = im.dataset.photo; const u = await photo(/^\d+$/.test(v) ? +v : v); if (!u) return; im.dataset.full = u; im.src = im.closest('[data-fiche]') ? rendre(u, 1400, 78) : rendre(u, 640, 62); }); }
 
 const prixHtml = (p) => p.sur_demande ? `<span class="barre-prix"><span>${esc(t('surDemande'))}</span></span>` : `<span class="barre-prix"><span>${p.prix_varie ? esc(t('des')) + ' ' : ''}${esc(da(p.prix))}${p.prix != null && p.unite === 'm' ? ' / m' : ''}</span>${p.prix != null && p.prix_public != null && p.prix < p.prix_public ? `<s>${esc(da(p.prix_public))}</s>` : ''}</span>`;
 /* Prix d'une couleur : celui de la caisse, envoye par le serveur. */
@@ -930,8 +937,8 @@ function agrandir(el) {
   /* toujours aussi grande que l'ecran le permet, meme si la photo est petite */
   m.onload = () => { const f = Math.min(scene.clientWidth / m.naturalWidth, scene.clientHeight / m.naturalHeight); m.style.width = Math.round(m.naturalWidth * f) + 'px'; m.style.height = Math.round(m.naturalHeight * f) + 'px'; };
   m.alt = e.alt || ''; loupe(scene, m);
-  const hd = m.src.split('#hd=')[1]; /* la version legere s'affiche tout de suite, la HD la remplace */
-  if (hd) { const g = new Image(); g.onload = () => { if (m.isConnected) m.src = g.src; }; g.src = decodeURIComponent(hd); }
+  const hd = hdDe(e.dataset.full) || m.src.split('#hd=')[1]; /* la taille moyenne s'affiche tout de suite, la HD la remplace */
+  if (hd) { const g = new Image(); g.onload = () => { if (m.isConnected) m.src = g.src; }; g.src = /%/.test(hd) ? decodeURIComponent(hd) : hd; }
  };
  scene.onclick = (e) => { if (e.target === scene && !scene.dataset.zoom) fermerVisionneuse(); };
  d.append(scene, x);
@@ -950,6 +957,7 @@ function agrandir(el) {
   vues.forEach((e, k) => { const b = document.createElement('button'); b.type = 'button'; if (k === ici) b.className = 'on';
    const m = e.cloneNode(); ['data-voir', 'data-photo', 'data-affiche', 'autoplay'].forEach((n) => m.removeAttribute(n));
    if (m.tagName === 'VIDEO') { m.src = adresse(e) + '#t=0.1'; m.muted = true; m.preload = 'metadata'; b.classList.add('film'); }
+   else if (m.tagName === 'IMG' && e.dataset.full) m.src = rendre(e.dataset.full, 160, 55);
    b.appendChild(m); b.onclick = () => aller(k);
    bande.appendChild(b); });
   d.appendChild(bande); d.classList.add('avec-bande', 'avec-points');
