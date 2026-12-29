@@ -1430,14 +1430,14 @@ function ruban() {
  const g = $('#guirlande'); if (g) g.hidden = !fetes;
  grandeOffre(); achatUne();
 }
-/* Accueil : six tissus a acheter tout de suite (les soldes d'abord), avec prix et ajout au panier. */
+/* Accueil : les six premiers tissus du rayon, a acheter tout de suite, avec prix et ajout au panier. */
 function achatUne() {
  const z = $('#achatUne'); if (!z) return;
  const solde = (p) => !!p.promo || (p.prix != null && p.prix_public != null && p.prix < p.prix_public);
  const L = CAT.produits.filter((p) => p.categorie === 'tissus' && !p.sur_demande && p.prix != null && (p.photos || []).length && meilleurNiv(p) !== 'rupture')
-  .map((p, i) => [p, i]).sort((a, b) => solde(b[0]) - solde(a[0]) || a[1] - b[1]).slice(0, 6).map((x) => x[0]);
+  .slice(0, 6); /* l'ordre est celui choisi par la direction (glisser les tissus dans l'application) */
  if (L.length < 2) { z.hidden = true; z.innerHTML = ''; return; }
- z.innerHTML = `<div class="tete-a"><h2>${esc(t(L.some(solde) ? 'uneSoldes' : 'uneTissus'))}</h2><a href="#/tissus">${esc(t('uneTous'))}</a></div>
+ z.innerHTML = `<div class="tete-a"><h2>${esc(t(L.every(solde) ? 'uneSoldes' : 'uneTissus'))}</h2><a href="#/tissus">${esc(t('uneTous'))}</a></div>
   <div class="grille">${L.map((p) => `<div class="lot">${carte(p)}<button type="button" class="btn plein" data-une="${p.id}">${esc(t('ajouter'))}</button></div>`).join('')}</div>`;
  z.hidden = false; remplirPhotos(z);
 }
